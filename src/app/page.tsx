@@ -1,65 +1,116 @@
-import Image from "next/image";
+'use client';
+
+import { useEffect } from 'react';
+import { Header } from '@/components/ui/Header';
+import { WorldMap } from '@/components/map/WorldMap';
+import { Sparkles } from '@/components/ui/Sparkles';
+import { Button } from '@/components/ui/Button';
+import { useGame } from '@/context/GameContext';
+import { speechManager } from '@/lib/speech';
+import Link from 'next/link';
 
 export default function Home() {
+  const { state } = useGame();
+
+  // Greet the player on first load
+  useEffect(() => {
+    const hasGreeted = sessionStorage.getItem('hasGreeted');
+    if (!hasGreeted && state.settings.speechEnabled) {
+      setTimeout(() => {
+        speechManager?.greet(state.playerName);
+        sessionStorage.setItem('hasGreeted', 'true');
+      }, 500);
+    }
+  }, [state.playerName, state.settings.speechEnabled]);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main className="min-h-screen relative overflow-hidden">
+      <Sparkles count={15} />
+
+      <Header />
+
+      <div className="container mx-auto px-4 pb-8">
+        {/* Title banner */}
+        <div className="text-center mb-6">
+          <h2 className="text-3xl md:text-4xl font-extrabold animate-rainbow">
+            Choose Your Adventure!
+          </h2>
+          <p className="text-gray-600 mt-2">
+            Click on a chapter to start practicing math!
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        {/* World Map */}
+        <div className="relative bg-gradient-to-b from-sky-100/50 to-green-100/50 rounded-3xl shadow-2xl border-4 border-white/50 overflow-hidden">
+          {/* Sky decoration */}
+          <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-sky-200/50 to-transparent" />
+
+          {/* Sun */}
+          <div className="absolute top-4 right-8 text-6xl animate-pulse">☀️</div>
+
+          {/* Rainbow */}
+          <div className="absolute top-16 left-1/4 w-48 h-24 opacity-40">
+            <div className="w-full h-full rounded-t-full bg-gradient-to-r from-red-400 via-yellow-400 via-green-400 via-blue-400 to-purple-400" />
+          </div>
+
+          <WorldMap />
+
+          {/* Ground decoration */}
+          <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-green-200/50 to-transparent" />
         </div>
-      </main>
+
+        {/* Quick actions */}
+        <div className="flex justify-center gap-4 mt-8">
+          <Link href={`/practice/${state.currentChapter}`}>
+            <Button variant="primary" size="lg" className="animate-pulse-glow">
+              ▶️ Continue Adventure
+            </Button>
+          </Link>
+
+          {state.chapterProgress[state.currentChapter]?.questionsCompleted >=
+            state.chapterProgress[state.currentChapter]?.questionsRequired && (
+            <Link href={`/boss/${state.currentChapter}`}>
+              <Button variant="success" size="lg">
+                ⚔️ Boss Battle!
+              </Button>
+            </Link>
+          )}
+        </div>
+
+        {/* Stats summary */}
+        <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4 max-w-2xl mx-auto">
+          <StatCard
+            icon="📊"
+            label="Total Questions"
+            value={state.totalAttempted}
+          />
+          <StatCard
+            icon="✅"
+            label="Correct"
+            value={state.totalCorrect}
+          />
+          <StatCard
+            icon="🔥"
+            label="Best Streak"
+            value={state.bestStreak}
+          />
+          <StatCard
+            icon="🏆"
+            label="Chapters Cleared"
+            value={state.unlockedChapters.length - 1}
+          />
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function StatCard({ icon, label, value }: { icon: string; label: string; value: number }) {
+  return (
+    <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-4 text-center shadow-lg border-2 border-white/50">
+      <span className="text-3xl">{icon}</span>
+      <p className="text-2xl font-bold text-gray-800 mt-1">{value}</p>
+      <p className="text-xs text-gray-500">{label}</p>
     </div>
   );
 }
